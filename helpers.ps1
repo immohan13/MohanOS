@@ -1,5 +1,97 @@
 # helpers.ps1 - Shared functions for MohanOS scripts
-# Uses Outlook COM automation
+# Uses Outlook COM automation + Knowledge Base integration
+
+$script:KnowledgeBasePath = "C:\Users\moganesan\Downloads\my-knowledge-base"
+
+function Get-KnowledgeArticles {
+    <# Load all wiki articles into memory as searchable objects #>
+    $wikiPath = Join-Path $script:KnowledgeBasePath "wiki"
+    if (-not (Test-Path $wikiPath)) { return @() }
+    $articles = @()
+    Get-ChildItem $wikiPath -Filter "*.md" | Where-Object { $_.Name -ne "INDEX.md" } | ForEach-Object {
+        $content = Get-Content $_.FullName -Raw -ErrorAction SilentlyContinue
+        if ($content) {
+            $title = ""
+            if ($content -match "^#\s+(.+)") { $title = $Matches[1] }
+            $articles += [PSCustomObject]@{
+                Name    = $_.BaseName
+                Title   = $title
+                Content = $content
+                Path    = $_.FullName
+            }
+        }
+    }
+    return $articles
+}
+
+function Get-KnowledgeContext {
+    <# Search wiki articles for text matching a subject/topic. Returns relevant snippets. #>
+    param(
+        [string]$SearchText,
+        [int]$MaxSnippetLength = 300,
+        [int]$MaxResults = 2,
+        [PSCustomObject[]]$Articles = $null
+    )
+    if (-not $Articles) { $Articles = Get-KnowledgeArticles }
+    if ($Articles.Count -eq 0) { return "" }
+
+    $searchWords = ($SearchText -replace '[^\w\s]', '' -split '\s+') | Where-Object { $_.Length -ge 4 }
+    if ($searchWords.Count -eq 0) { return "" }
+
+    $scored = @()
+    foreach ($article in $Articles) {
+        $score = 0
+        $lowerContent = $article.Content.ToLower()
+        foreach ($word in $searchWords) {
+            $w = $word.ToLower()
+            $matches = [regex]::Matches($lowerContent, [regex]::Escape($w))
+            $score += $matches.Count
+        }
+        if ($score -gt 0) {
+            $scored += [PSCustomObject]@{ Article = $article; Score = $score }
+        }
+    }
+
+    if ($scored.Count -eq 0) { return "" }
+
+    $top = $scored | Sort-Object Score -Descending | Select-Object -First $MaxResults
+    $snippets = @()
+    foreach ($hit in $top) {
+        $lines = $hit.Article.Content -split "`n"
+        $bestLine = ""
+        $bestScore = 0
+        foreach ($line in $lines) {
+            if ($line -match "^#" -or $line.Trim().Length -lt 10) { continue }
+            $lineScore = 0
+            foreach ($word in $searchWords) {
+                if ($line -match [regex]::Escape($word)) { $lineScore++ }
+            }
+            if ($lineScore -gt $bestScore) {
+                $bestScore = $lineScore
+                $bestLine = $line.Trim()
+            }
+        }
+        if ($bestLine.Length -gt $MaxSnippetLength) {
+            $bestLine = $bestLine.Substring(0, $MaxSnippetLength) + "..."
+        }
+        if ($bestLine) {
+            $snippets += "[" + $hit.Article.Title + "] " + $bestLine
+        }
+    }
+    return ($snippets -join " | ")
+}
+
+function Get-KnowledgeForBucket {
+    <# Get standing context for a strategic bucket from the knowledge base #>
+    param(
+        [string]$BucketName,
+        [string[]]$Keywords,
+        [PSCustomObject[]]$Articles = $null
+    )
+    if (-not $Articles) { $Articles = Get-KnowledgeArticles }
+    $allKeywords = @($BucketName) + $Keywords
+    return Get-KnowledgeContext -SearchText ($allKeywords -join " ") -MaxSnippetLength 400 -MaxResults 3 -Articles $Articles
+}
 
 function Get-OutlookApp {
     try {

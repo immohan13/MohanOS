@@ -1,5 +1,5 @@
 # weekly-strategy.ps1 - ESS strategic review email (Sunday 8 PM PT)
-# Uses Outlook COM - no Graph SDK needed
+# Uses Outlook COM + Knowledge Base enrichment
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\helpers.ps1"
 
@@ -11,6 +11,7 @@ $nl = [System.Environment]::NewLine
 $emails = Get-WeekEmails -Days 7 -Top 150
 $events = Get-WeekCalendar -DaysBack 7
 $sent   = Get-SentEmails -Days 7 -Top 50
+$kbArticles = Get-KnowledgeArticles
 
 $buckets = @(
     @{ Name = "DA Convergence";     Keywords = @("convergence", "DA ", "dynamics", "copilot studio", "unified") },
@@ -55,7 +56,9 @@ $body = ""
 $body += "## STRATEGIC PRIORITY TRACKER" + $nl + $nl
 foreach ($b in $buckets) {
     $items = $bucketResults[$b.Name]
+    $kbCtx = Get-KnowledgeForBucket -BucketName $b.Name -Keywords $b.Keywords -Articles $kbArticles
     $body += "### " + $b.Name + " (" + $items.Count + " signals)" + $nl
+    if ($kbCtx) { $body += "KB Context: " + $kbCtx + $nl + $nl }
     if ($items.Count -eq 0) {
         $body += "No activity detected." + $nl + $nl
     } else {

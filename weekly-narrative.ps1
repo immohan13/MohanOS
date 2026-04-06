@@ -1,5 +1,5 @@
 # weekly-narrative.ps1 - Leadership update email (Saturday 8 AM PT)
-# Uses Outlook COM - no Graph SDK needed
+# Uses Outlook COM + Knowledge Base enrichment
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\helpers.ps1"
 
@@ -11,6 +11,7 @@ $nl = [System.Environment]::NewLine
 $emails = Get-WeekEmails -Days 7 -Top 100
 $events = Get-WeekCalendar -DaysBack 7
 $sent   = Get-SentEmails -Days 7 -Top 50
+$kbArticles = Get-KnowledgeArticles
 
 $winKeywords   = @("shipped", "launched", "completed", "delivered", "achieved", "unblocked", "resolved", "go-live", "live", "enabled", "approved", "closed", "graduated", "successful")
 $riskKeywords  = @("blocked", "at risk", "delayed", "slipped", "missed", "regression", "broken", "failed", "escalat", "concern", "worried", "urgent")
@@ -44,7 +45,9 @@ $body += "## KEY ACCOMPLISHMENTS (" + $wins.Count + " signals detected)" + $nl +
 if ($wins.Count -eq 0) { $body += "No explicit win signals detected in email this week." + $nl + $nl }
 else {
     foreach ($w in ($wins | Select-Object -First 12)) {
+        $ctx = Get-KnowledgeContext -SearchText $w.Subject -MaxSnippetLength 200 -MaxResults 1 -Articles $kbArticles
         $body += "- [WIN] **" + $w.Subject + "** - " + $w.From + " - " + $w.Date + " (signal: " + $w.Signal + ")" + $nl
+        if ($ctx) { $body += "  - KB: " + $ctx + $nl }
     }
     $body += $nl
 }
@@ -53,7 +56,9 @@ $body += "## RISKS AND BLOCKERS (" + $risks.Count + " signals detected)" + $nl +
 if ($risks.Count -eq 0) { $body += "No risk signals detected." + $nl + $nl }
 else {
     foreach ($r in ($risks | Select-Object -First 12)) {
+        $ctx = Get-KnowledgeContext -SearchText $r.Subject -MaxSnippetLength 200 -MaxResults 1 -Articles $kbArticles
         $body += "- [RISK] **" + $r.Subject + "** - " + $r.From + " - " + $r.Date + " (signal: " + $r.Signal + ")" + $nl
+        if ($ctx) { $body += "  - KB: " + $ctx + $nl }
     }
     $body += $nl
 }

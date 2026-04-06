@@ -1,5 +1,5 @@
 # where-am-i-stuck.ps1 - Daily blocker/stalled report (6 PM PT, Mon-Fri)
-# Uses Outlook COM - no Graph SDK needed
+# Uses Outlook COM + Knowledge Base enrichment
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\helpers.ps1"
 
@@ -10,6 +10,7 @@ $nl = [System.Environment]::NewLine
 
 $emails = Get-WeekEmails -Days 7 -Top 150
 $sent   = Get-SentEmails -Days 7 -Top 50
+$kbArticles = Get-KnowledgeArticles
 
 $blockerKeywords = @("blocked", "blocking", "blocker", "waiting on", "depends on", "dependency", "gated", "cannot proceed", "stuck", "no progress", "holding up", "need from", "prerequisite", "at risk", "escalat")
 $staleKeywords   = @("follow up", "following up", "checking in", "any update", "circling back", "pending", "still waiting", "no response", "reminder", "nudge", "no movement", "stalled")
@@ -91,10 +92,12 @@ $html += "<h2>BLOCKED (action needed from others)</h2>"
 if ($blocked.Count -eq 0) {
     $html += "<p style='color:#605e5c;font-size:13px;'>No blocker signals detected in this week's email.</p>"
 } else {
-    $html += "<table><tr><th>#</th><th>Item</th><th>Waiting On</th><th>Since</th><th>Impact</th></tr>"
+    $html += "<table><tr><th>#</th><th>Item</th><th>Waiting On</th><th>Since</th><th>Impact</th><th>KB Context</th></tr>"
     $i = 1
     foreach ($b in ($blocked | Select-Object -First 10)) {
-        $html += "<tr><td>" + $i + "</td><td><strong>" + $b.Subject + "</strong></td><td>" + $b.From + "</td><td>~" + $b.Date + "</td><td>signal: " + $b.Signal + "</td></tr>"
+        $ctx = Get-KnowledgeContext -SearchText $b.Subject -MaxSnippetLength 150 -MaxResults 1 -Articles $kbArticles
+        if (-not $ctx) { $ctx = "—" }
+        $html += "<tr><td>" + $i + "</td><td><strong>" + $b.Subject + "</strong></td><td>" + $b.From + "</td><td>~" + $b.Date + "</td><td>signal: " + $b.Signal + "</td><td style='font-size:11px;color:#605e5c;'>" + $ctx + "</td></tr>"
         $i++
     }
     $html += "</table>"
@@ -106,7 +109,10 @@ if ($stale.Count -eq 0) {
 } else {
     $html += "<ul>"
     foreach ($s in ($stale | Select-Object -First 10)) {
-        $html += "<li><strong>" + $s.Subject + "</strong> - " + $s.From + " (" + $s.Date + ") [signal: " + $s.Signal + "]</li>"
+        $ctx = Get-KnowledgeContext -SearchText $s.Subject -MaxSnippetLength 150 -MaxResults 1 -Articles $kbArticles
+        $ctxHtml = ""
+        if ($ctx) { $ctxHtml = "<br/><span style='font-size:11px;color:#605e5c;'>KB: " + $ctx + "</span>" }
+        $html += "<li><strong>" + $s.Subject + "</strong> - " + $s.From + " (" + $s.Date + ") [signal: " + $s.Signal + "]" + $ctxHtml + "</li>"
     }
     $html += "</ul>"
 }
