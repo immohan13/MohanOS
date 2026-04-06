@@ -1,0 +1,5 @@
+# Ignore auth tokens and secrets
+setup-auth.ps1
+*.token
+*.secret
+*.key
