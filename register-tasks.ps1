@@ -39,6 +39,13 @@ $tasks = @(
         Description = "Sunday strategic review - priorities, stalled items, focus"
         Time        = "20:00"
         DaysOfWeek  = @("Sunday")
+    },
+    @{
+        Name        = "MohanOS-TomorrowsPrep"
+        Script      = "tomorrows-prep.ps1"
+        Description = "Daily tomorrow prep - calendar conflicts, meetings to set up, activity metrics"
+        Time        = "19:00"
+        DaysOfWeek  = @("Monday","Tuesday","Wednesday","Thursday","Friday")
     }
 )
 

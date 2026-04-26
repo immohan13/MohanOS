@@ -131,6 +131,30 @@ function Get-TodayCalendar {
     return $results
 }
 
+function Get-TomorrowCalendar {
+    $ns = Get-OutlookNamespace
+    $cal = $ns.GetDefaultFolder(9)
+    $start = (Get-Date).Date.AddDays(1)
+    $end = $start.AddDays(1)
+    $filter = "[Start] >= '" + $start.ToString("g") + "' AND [Start] < '" + $end.ToString("g") + "'"
+    $items = $cal.Items
+    $items.Sort("[Start]")
+    $items.IncludeRecurrences = $true
+    $restricted = $items.Restrict($filter)
+    $results = @()
+    foreach ($item in $restricted) {
+        $results += [PSCustomObject]@{
+            Subject   = $item.Subject
+            Start     = $item.Start
+            End       = $item.End
+            Duration  = $item.Duration
+            Location  = $item.Location
+            Organizer = $item.Organizer
+        }
+    }
+    return $results
+}
+
 function Get-RecentEmails {
     param([int]$Hours = 12, [int]$Top = 50)
     $ns = Get-OutlookNamespace
