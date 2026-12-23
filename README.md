@@ -17,3 +17,7 @@ Automated email reports using Microsoft Graph API + Windows Task Scheduler.
 ## Token Management
 - Tokens cached in `~/.graph-exec-assistant/` 
 - Refresh token auto-renews; re-run `setup-auth.ps1` if auth expires
+
+## License
+
+Licensed under the [MIT License](LICENSE).
