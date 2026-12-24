@@ -287,4 +287,4 @@ $html += "</div></body></html>"
 $subject = "MohanOS - Tomorrow's Prep - " + $tomorrow.ToString("MMM d, yyyy")
 Send-ReportEmail -Subject $subject -HtmlBody $html
 
-Write-Host ("Tomorrow's Prep report sent for " + $tomorrowName) -ForegroundColor Green
+Write-Host ("Tomorrow's Prep report saved as an unsent Outlook draft for " + $tomorrowName) -ForegroundColor Green
