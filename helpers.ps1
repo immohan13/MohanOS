@@ -263,13 +263,25 @@ function Get-WeekCalendar {
 }
 
 function Send-ReportEmail {
-    param([string]$Subject, [string]$HtmlBody)
+    param(
+        [string]$Subject,
+        [string]$HtmlBody,
+        [string]$Recipient = $env:MOHANOS_REPORT_RECIPIENT,
+        [switch]$Send
+    )
+    if ([string]::IsNullOrWhiteSpace($Recipient)) {
+        throw "Set MOHANOS_REPORT_RECIPIENT or pass -Recipient before creating a report email."
+    }
     $ol = Get-OutlookApp
     $mail = $ol.CreateItem(0)
     $mail.Subject = $Subject
     $mail.HTMLBody = $HtmlBody
-    $mail.To = "moganesan@microsoft.com"
-    $mail.Send()
+    $mail.To = $Recipient
+    if ($Send) {
+        $mail.Send()
+    } else {
+        $mail.Save()
+    }
 }
 
 function ConvertTo-HtmlReport {

@@ -83,4 +83,4 @@ $subject  = "MohanOS Daily Briefing - " + $dayName + ", " + $today.ToString("MMM
 $html = ConvertTo-HtmlReport -Title $titleStr -MarkdownBody $body
 Send-ReportEmail -Subject $subject -HtmlBody $html
 
-Write-Host "Daily briefing sent for $dateStr" -ForegroundColor Green
+Write-Host "Daily briefing saved as an unsent Outlook draft for $dateStr" -ForegroundColor Green

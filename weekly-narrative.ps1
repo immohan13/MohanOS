@@ -80,4 +80,4 @@ $subject = "Weekly Narrative - Week of " + $weekOf + " to " + $weekEnd
 $html = ConvertTo-HtmlReport -Title $titleStr -MarkdownBody $body
 Send-ReportEmail -Subject $subject -HtmlBody $html
 
-Write-Host "Weekly narrative sent" -ForegroundColor Green
+Write-Host "Weekly narrative saved as an unsent Outlook draft" -ForegroundColor Green

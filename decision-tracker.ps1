@@ -97,4 +97,4 @@ $subject = "Decision Tracker - " + $dateStr
 $html = ConvertTo-HtmlReport -Title ("DECISION TRACKER - " + $dateStr) -MarkdownBody $body
 Send-ReportEmail -Subject $subject -HtmlBody $html
 
-Write-Host "Decision tracker sent for $dateStr" -ForegroundColor Green
+Write-Host "Decision tracker saved as an unsent Outlook draft for $dateStr" -ForegroundColor Green

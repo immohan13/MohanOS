@@ -171,4 +171,4 @@ $html += "</div></body></html>"
 $subject = "MohanOS - Where I'm Stuck - " + $today.ToString("MMM d, yyyy")
 Send-ReportEmail -Subject $subject -HtmlBody $html
 
-Write-Host ("Where I'm Stuck report sent for " + $dateStr) -ForegroundColor Green
+Write-Host ("Where I'm Stuck report saved as an unsent Outlook draft for " + $dateStr) -ForegroundColor Green
